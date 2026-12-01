@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.util.DefaultIndenter;
+import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -17,7 +19,7 @@ public class JsonModelSerializer
 
 	public enum JsonFormat
 	{
-		FULL, COMPACT, INTTERFACE;
+		FULL, COMPACT, INTERFACE;
 
 		public static JsonFormat fromString(String value)
 		{
@@ -60,7 +62,11 @@ public class JsonModelSerializer
 	
 	private static final Set<String> EXCLUDED_FIELDS_INTERFACE = new HashSet<>(
 			Arrays.asList(
-					"body"
+					"body",
+					"Statechart",
+					"EventReception",
+					"returns",
+					"Argument"
 				
 					));
 
@@ -82,7 +88,7 @@ public class JsonModelSerializer
 		{
 			serializeCompact(tree);
 		}
-		else if(format == JsonFormat.INTTERFACE)
+		else if(format == JsonFormat.INTERFACE)
 		{
 			serializeInterface(tree);
 		}
@@ -167,7 +173,12 @@ public class JsonModelSerializer
 					continue;
 				}
 				
-				
+				// Filter: nur öffentliche Operations und Attribute serialisieren
+				if (isNonPublicOperationOrAttribute(value))
+				{
+					iterator.remove();
+					continue;
+				}
 
 				
 				// Recursively process nested DTOs.
@@ -190,5 +201,50 @@ public class JsonModelSerializer
 		}
 	}
 	
+	private boolean isNonPublicOperationOrAttribute(JsonNode value)
+	{
+		if (!value.isObject())
+		{
+			return false;
+		}
+		
+		ObjectNode object = (ObjectNode) value;
+		JsonNode typeNode = object.get("Type");
+		
+		// Check if it's an Operation or Attribute
+		if (typeNode != null)
+		{
+			String type = typeNode.asText();
+			if ("Operation".equals(type) || "Attribute".equals(type))
+			{
+				// Get visibility field
+				JsonNode visibilityNode = object.get("visibility");
+				if (visibilityNode != null)
+				{
+					String visibility = visibilityNode.asText();
+					// Return true if NOT public (meaning we should filter it out)
+					return !visibility.equals("public");
+				}
+			}
+		}
+		
+		return false;
+	}
+	
+	private String formatJson(String json) throws JsonProcessingException
+	{
+		JsonNode tree = mapper.readTree(json);
+		DefaultPrettyPrinter printer = new DefaultPrettyPrinter();
+		DefaultIndenter indenter = new DefaultIndenter("  ", "\n");
+		printer.indentArraysWith(indenter);
+		printer.indentObjectsWith(indenter);
+		return mapper.writer(printer).writeValueAsString(tree);
+	}
+
+	public String serializeFormatted(JsonModelElementBase element, JsonFormat format) throws JsonProcessingException
+	{
+		String json = serialize(element, format);
+		return formatJson(json);
+	}
 	
 }

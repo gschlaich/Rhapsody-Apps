@@ -92,6 +92,7 @@ public class JsonVariable extends JsonUnit
 				theVar.setDeclaration(declaration);
 			}
 			else
+				
 			{
 				if (vType != null)
 				{

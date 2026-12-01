@@ -53,7 +53,15 @@ public class JsonModelElement extends JsonModelElementBase {
 	@JsonInclude(JsonInclude.Include.NON_DEFAULT)
 	protected boolean external = false;
 	
+	@JsonProperty("ti")
+	@JsonInclude(JsonInclude.Include.NON_EMPTY)
+	protected JsonModelElementBase ti = null;
 	
+	@JsonProperty("template")
+	@JsonInclude(JsonInclude.Include.NON_EMPTY)
+	protected JsonModelElementBase template = null;
+	
+
 
 	public JsonModelElement(IRPModelElement aModelElement, int level) {
 		super(aModelElement, level);
@@ -83,6 +91,19 @@ public class JsonModelElement extends JsonModelElementBase {
 		if (aModelElement.getNewTermStereotype() != null) {
 			newTermStereotype = getJsonModelElementBase(aModelElement.getNewTermStereotype());
 		}
+		
+		IRPModelElement templateInstantiation = aModelElement.getTi();
+		if(templateInstantiation != null)
+		{
+			ti = getJsonModelElementBase(templateInstantiation);
+		}
+		
+		IRPModelElement template = aModelElement.getOfTemplate();
+		if(template != null)
+		{
+			this.template = getJsonModelElementBase(template);
+		}
+		
 
 	}
 
@@ -149,6 +170,15 @@ public class JsonModelElement extends JsonModelElementBase {
 		setStereotypes(aModelElement, aProject, aImportMode);
 
 		setProperties(aModelElement, aImportMode);
+		
+		if(template != null)
+		{
+			IRPModelElement templateElement = template.getReference(aProject);
+			if(templateElement != null)
+			{
+				aModelElement.setOfTemplate(templateElement);
+			}
+		}
 
 	}
 

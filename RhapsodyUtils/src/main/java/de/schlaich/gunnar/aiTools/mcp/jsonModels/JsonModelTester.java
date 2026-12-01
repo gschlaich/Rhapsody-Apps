@@ -91,7 +91,7 @@ public class JsonModelTester
 		
 		try
 		{
-			jsonString = context.toJsonString();
+			jsonString = context.serialize();
 		}
 		catch (IOException e)
 		{

@@ -86,9 +86,10 @@ import javax.validation.constraints.NotNull;
 		@JsonSubTypes.Type(value = JsonConnector.class, name = "JunctionConnector"),
 		@JsonSubTypes.Type(value = JsonCollaboration.class, name = "Collaboration"),
 		@JsonSubTypes.Type(value = JsonMessage.class, name = "Message"),
-		@JsonSubTypes.Type(value = JsonClassifierRole.class, name = "ClassifierRole")
-
-})
+		@JsonSubTypes.Type(value = JsonClassifierRole.class, name = "ClassifierRole"),
+		@JsonSubTypes.Type(value = JsonTemplateParameter.class, name = "TemplateParameter"),
+		@JsonSubTypes.Type(value = JsonTemplateInstantiationParameter.class, name = "TemplateInstantiationParameter"),
+		@JsonSubTypes.Type(value = JsonTemplateInstantiation.class, name = "TemplateInstantiation") })
 
 public class JsonModelElementBase
 {
@@ -107,8 +108,9 @@ public class JsonModelElementBase
 		JunctionConnector, Link, LiteralSpecification, MatrixLayout, MatrixView, Message, Module, Node, Object,
 		ObjectModelDiagram, ObjectNode, Operation, Package, PanelDiagram, Pin, Port, Profile, Project, Reception,
 		ReferenceActivity, Requirement, SequenceDiagram, State, Statechart, StatechartDiagram, Stereotype,
-		StructureDiagram, Swimlane, SysMLPort, TableLayout, TableView, Tag, TemplateInstantiation, Transition,
-		TriggeredOperation, Type, UseCase, UseCaseDiagram, Variable, Trigger, Timeout, Collaboration
+		StructureDiagram, Swimlane, SysMLPort, TableLayout, TableView, Tag, TemplateInstantiation, TemplateParameter,
+		TemplateInstantiationParameter, Transition, TriggeredOperation, Type, UseCase, UseCaseDiagram, Variable,
+		Trigger, Timeout, Collaboration
 	}
 
 	public enum ImportMode
@@ -140,15 +142,11 @@ public class JsonModelElementBase
 	protected int myLevel = 0;
 
 	private static final String CREATION_PREFIX = "__create_";
-	
+
 	@JsonIgnore
 	protected String creationName = null;
-	
-	
-	
-	
-	
-	JsonModelElementBase(IRPModelElement aIRPModelElement)	
+
+	JsonModelElementBase(IRPModelElement aIRPModelElement)
 	{
 		this(aIRPModelElement, 0);
 	}
@@ -157,11 +155,9 @@ public class JsonModelElementBase
 	{
 
 		myLevel = aLevel;
-		
-		
+
 		String metaClassName = aIRPModelElement.getMetaClass();
-		
-		
+
 		try
 		{
 			metaClass = MetaClass.valueOf(metaClassName);
@@ -174,7 +170,7 @@ public class JsonModelElementBase
 		name = aIRPModelElement.getName();
 
 		guid = aIRPModelElement.getGUID();
-		
+
 		if (myLevel == 0)
 		{
 			fullName = aIRPModelElement.getFullPathName();
@@ -261,7 +257,6 @@ public class JsonModelElementBase
 		String jsonString = objectMapper.writeValueAsString(this);
 		return jsonString;
 	}
-	
 
 	public void setAttributes(IRPModelElement aModelElement, IRPProject aProject, ImportMode aImportMode)
 	{
@@ -486,32 +481,29 @@ public class JsonModelElementBase
 
 	protected List<JsonModelElementBase> convertToJsonModelElementBaseList(IRPCollection aCollection)
 	{
-		if(aCollection == null)
+		if (aCollection == null)
 		{
 			return new ArrayList<JsonModelElementBase>();
 		}
-		
+
 		List<JsonModelElementBase> jsonModelElements = new ArrayList<JsonModelElementBase>();
 		List<IRPModelElement> modelElements = aCollection.toList();
-		
-		for (Object  element : modelElements)
+
+		for (Object element : modelElements)
 		{
-			if(element instanceof IRPModelElement == false)
+			if (element instanceof IRPModelElement == false)
 			{
-				trace("Element in collection is a " + element.toString() + " and not an IRPModelElement. Skipping element.");
+				trace("Element in collection is a " + element.toString()
+						+ " and not an IRPModelElement. Skipping element.");
 				continue;
 			}
 			IRPModelElement modelElement = (IRPModelElement) element;
 			JsonModelElementBase jsonModelElement = new JsonModelElementBase(modelElement);
-			
-			
-			
+
 			jsonModelElements.add(jsonModelElement);
 		}
 		return jsonModelElements;
 	}
-	
-	
 
 	protected List<IRPModelElement> convertToModelElementList(List<JsonModelElementBase> jsonModelElements,
 			IRPProject aProject, ImportMode aImportMode)
@@ -545,7 +537,7 @@ public class JsonModelElementBase
 			return theList;
 		}
 
-		int nextLevel = this.getLevel()+1;
+		int nextLevel = this.getLevel() + 1;
 
 		for (Object obj : aCollection.toList())
 		{
@@ -561,31 +553,27 @@ public class JsonModelElementBase
 
 		return theList;
 	}
-	
+
 	public JsonModelElementBase getJsonModelElementBase(IRPModelElement aModelElement)
 	{
-		
-		JsonModelFactory factory = JsonModelFactory.Instance();
-		
-		return factory.getJsonModelElementBase(aModelElement);
-		
-			
-	}
 
+		JsonModelFactory factory = JsonModelFactory.Instance();
+
+		return factory.getJsonModelElementBase(aModelElement);
+
+	}
 
 	public JsonModelElementBase getModelElement(IRPModelElement aModelElement, int level)
 	{
-		if(level > 2)
+		if (level > 2)
 		{
 			return getJsonModelElementBase(aModelElement);
 		}
-		
+
 		JsonModelElementBase ret = JsonModelFactory.Instance().getJsonModelElement(aModelElement, level);
-		
+
 		return ret;
 	}
-	
-	
 
 	public JsonModelElementBase createJsonModelElement(IRPModelElement modelElement, int level)
 	{
@@ -604,13 +592,10 @@ public class JsonModelElementBase
 		}
 		return JsonElements;
 	}
-/*
-	public List<JsonModelElementBase> getNestedElements()
-	{
-		//return new ArrayList<JsonModelElementBase>();
-		return null;
-	}
-	
-	*/
+	/*
+	 * public List<JsonModelElementBase> getNestedElements() { //return new
+	 * ArrayList<JsonModelElementBase>(); return null; }
+	 * 
+	 */
 
 }

@@ -44,7 +44,7 @@ public class JsonCompletionContext
 			}
 		}
 	}
-	
+	/*
 	public String toJsonString() throws IOException
 	{
 		ObjectMapper objectMapper = new ObjectMapper();
@@ -53,5 +53,34 @@ public class JsonCompletionContext
 		String jsonString = objectMapper.writeValueAsString(this);
 		return jsonString;
 	}
+	*/
+	public String serialize() throws IOException
+	{
+		JsonModelSerializer serializer = new JsonModelSerializer();
+		
+		StringBuilder result = new StringBuilder();
+		result.append("{\"contextName\":\"").append(contextName).append("\",\n");
+		result.append("\"context\":").append(serializer.serializeFormatted(context, JsonModelSerializer.JsonFormat.COMPACT)).append(",\n");
+		result.append("\"referenceElements\":[");
+		
+		for (int i = 0; i < myReferenceElements.size(); i++)
+		{
+			if (i > 0)
+			{
+				result.append(",");
+			}
+			result.append(serializer.serializeFormatted(myReferenceElements.get(i), JsonModelSerializer.JsonFormat.INTERFACE));
+			result.append("\n");
+		}
+		
+		result.append("]}");
+		
+	
+		
+		return result.toString();
+	}
+	
+	
+	
 
 }

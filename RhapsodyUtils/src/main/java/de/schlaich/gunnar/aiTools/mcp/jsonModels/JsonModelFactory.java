@@ -111,8 +111,9 @@ public class JsonModelFactory
 		registerJsonClass(MetaClass.Collaboration, JsonCollaboration.class);
 		registerJsonClass(MetaClass.Message, JsonMessage.class);
 		registerJsonClass(MetaClass.ClassifierRole, JsonClassifierRole.class);
-		
-
+		registerJsonClass(MetaClass.TemplateParameter, JsonTemplateParameter.class);
+		registerJsonClass(MetaClass.TemplateInstantiationParameter, JsonTemplateInstantiationParameter.class);
+		registerJsonClass(MetaClass.TemplateInstantiation, JsonTemplateInstantiation.class);
 	}
 
 	public static JsonModelFactory Instance(IRPApplication aApp, Consumer<String> aTraceAction)
