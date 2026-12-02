@@ -3,6 +3,7 @@ package de.schlaich.gunnar.aiTools.mcp.jsonModels;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.telelogic.rhapsody.core.IRPModelElement;
+import com.telelogic.rhapsody.core.IRPProfile;
 import com.telelogic.rhapsody.core.IRPProject;
 import com.telelogic.rhapsody.core.IRPTag;
 
@@ -47,6 +48,7 @@ public class JsonTag extends JsonVariable
 			IRPTag tag = (IRPTag) aModelElement;
 
 			this.base = getJsonModelElementBase(tag.getBase());
+
 			this.fromProfile = getJsonModelElementBase(tag.getFromProfile());
 			this.multiplicity = tag.getMultiplicity();
 			this.tagMetaClass = tag.getTagMetaClass();

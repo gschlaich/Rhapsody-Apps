@@ -557,6 +557,11 @@ public class JsonModelElementBase
 	public JsonModelElementBase getJsonModelElementBase(IRPModelElement aModelElement)
 	{
 
+		if(aModelElement == null)
+		{
+			return null;
+		}
+		
 		JsonModelFactory factory = JsonModelFactory.Instance();
 
 		return factory.getJsonModelElementBase(aModelElement);

@@ -29,60 +29,8 @@ public class LazySearchTool extends Tool
 
 	public LazySearchTool(RhapsodyClient rh, Consumer<String> aTraceAction)
 	{
-
 		super("rhapsody-lazySearch", "On-demand search through the model with timeout and filters.",
-				new LinkedHashMap<String, Object>()
-				{
-					{
-						put("$schema", "http://json-schema.org/draft-07/schema#");
-						put("type", "object");
-						put("additionalProperties", Boolean.FALSE);
-						put("properties", new LinkedHashMap<String, Object>()
-						{
-							{
-								put("query", new LinkedHashMap<String, Object>()
-								{
-									{
-										put("type", "string");
-										put("description", "text to search for in name, qualified name or stereotype");
-									}
-								});
-								put("top_k", new LinkedHashMap<String, Object>()
-								{
-									{
-										put("type", "integer");
-										put("default", 20);
-
-									}
-								});
-
-								put("kinds", new LinkedHashMap<String, Object>()
-								{
-									{
-										put("type", "array");
-										put("items", new LinkedHashMap<String, Object>()
-										{
-											{
-												put("type", "string");
-											}
-										});
-									}
-								});
-
-								put("under", new LinkedHashMap<String, Object>()
-								{
-									{
-										put("type", "string");
-
-									}
-								});
-
-							}
-						});
-						put("required", Arrays.asList("query"));
-
-					}
-				}, aTraceAction);
+				new LazySearchToolSchema().toMap(), aTraceAction);
 		this.rh = rh;
 	}
 
