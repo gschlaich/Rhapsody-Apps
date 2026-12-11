@@ -21,10 +21,13 @@ import com.telelogic.rhapsody.core.IRPModelElement;
 import com.telelogic.rhapsody.core.IRPProject;
 import com.telelogic.rhapsody.core.IRPSearchManager;
 import com.telelogic.rhapsody.core.IRPSearchQuery;
+import com.telelogic.rhapsody.core.IRPStereotype;
+import com.telelogic.rhapsody.core.SearchFindAsEnum;
 import de.schlaich.gunnar.aiTools.mcp.jsonModels.JsonModelElementBase;
 import de.schlaich.gunnar.aiTools.mcp.jsonModels.JsonModelElementBase.ImportMode;
 import de.schlaich.gunnar.aiTools.mcp.jsonModels.JsonModelElementBase.MetaClass;
 import de.schlaich.gunnar.aiTools.mcp.jsonModels.JsonModelFactory;
+import de.schlaich.gunnar.aiTools.mcp.jsonModels.JsonSearchQuery;
 
 public class RhapsodyClient
 {
@@ -548,6 +551,186 @@ public class RhapsodyClient
 		List<IRPModelElement> results = searchManager.search(query).toList();
 
 		return results;
+	}
+
+	/**
+	 * Executes a structured search built from a {@link JsonSearchQuery}, the JSON mirror of
+	 * {@code IRPSearchQuery}. Stereotype and scope element references are resolved against the
+	 * active project via GUID or full qualified name (see {@link JsonModelElementBase#getReference}).
+	 *
+	 * @param aQuery the structured search criteria
+	 * @return the model elements matching the search criteria
+	 */
+	public List<IRPModelElement> executeSearch(JsonSearchQuery aQuery)
+	{
+		IRPSearchManager searchManager = app.getSearchManager();
+		IRPSearchQuery query = searchManager.createSearchQuery();
+
+		if (aQuery.getSearchText() != null && aQuery.getSearchText().isEmpty() == false)
+		{
+			query.setSearchText(aQuery.getSearchText());
+		}
+
+		query.setSearchFindAsOption(toFindAsChar(aQuery.getFindAs()));
+		query.setMatchCase(aQuery.isMatchCase() ? 1 : 0);
+		query.setMatchWholeWord(aQuery.isMatchWholeWord() ? 1 : 0);
+		query.setMatchSpecifiedCriteria(aQuery.isMatchSpecifiedCriteria() ? 1 : 0);
+		query.setIncludeDescendants(aQuery.isIncludeDescendants() ? 1 : 0);
+		query.setFilterUnitsOnly(aQuery.isFilterUnitsOnly() ? 1 : 0);
+
+		if (aQuery.getFilterUnresolvedKind() != null)
+		{
+			query.setFilterUnresolvedKind(toUnresolvedKind(aQuery.getFilterUnresolvedKind()));
+		}
+
+		if (aQuery.getElementTypes() != null)
+		{
+			for (String type : aQuery.getElementTypes())
+			{
+				query.addFilterElementType(type);
+			}
+		}
+
+		if (aQuery.getSearchInFields() != null)
+		{
+			for (String field : aQuery.getSearchInFields())
+			{
+				query.addFilterSearchInField(field);
+			}
+		}
+
+		if (aQuery.getStereotypes() != null)
+		{
+			for (JsonModelElementBase stereotypeRef : aQuery.getStereotypes())
+			{
+				IRPModelElement resolved = resolveReference(stereotypeRef);
+				if (resolved instanceof IRPStereotype)
+				{
+					query.addFilterStereotype((IRPStereotype) resolved);
+				}
+				else
+				{
+					trace("executeSearch: stereotype reference could not be resolved: " + stereotypeRef.getGuid());
+				}
+			}
+		}
+
+		if (aQuery.getScopeElements() != null)
+		{
+			for (JsonModelElementBase scopeRef : aQuery.getScopeElements())
+			{
+				IRPModelElement resolved = resolveReference(scopeRef);
+				if (resolved != null)
+				{
+					query.addSearchScope(resolved);
+				}
+				else
+				{
+					trace("executeSearch: scope element reference could not be resolved: " + scopeRef.getGuid());
+				}
+			}
+		}
+
+		JsonSearchQuery.FilterTag tagFilter = aQuery.getFilterTag();
+		if (tagFilter != null)
+		{
+			query.setFilterTag(tagFilter.getTagName(), tagFilter.getTagValue(), tagFilter.isMatchCase() ? 1 : 0,
+					tagFilter.isMatchWholeWord() ? 1 : 0, toFindAsChar(tagFilter.getFindAs()));
+			query.setFilterTagLocalOnly(tagFilter.isLocalOnly() ? 1 : 0);
+		}
+
+		JsonSearchQuery.FilterReference refFilter = aQuery.getFilterReference();
+		if (refFilter != null)
+		{
+			query.setFilterReference(toQuantityOperator(refFilter.getQuantityOperator()),
+					refFilter.getNumberOfReferences(), refFilter.getRelationKind(),
+					refFilter.getTypeOfReferencedElements(), refFilter.getStereotypeOfReferencedElements(),
+					refFilter.getNameOfReferencedElements(),
+					refFilter.isIncludeReferencedElementsInSearchResults() ? 1 : 0);
+		}
+
+		List<IRPModelElement> results = searchManager.search(query).toList();
+
+		return results;
+	}
+
+	/** Resolves a {@link JsonModelElementBase} reference (by GUID or full qualified name) against the active project. */
+	private IRPModelElement resolveReference(JsonModelElementBase aReference)
+	{
+		if (aReference == null || aReference.getMetaclass() == null)
+		{
+			return null;
+		}
+
+		try
+		{
+			return aReference.getReference(project);
+		}
+		catch(Exception e)
+		{
+			trace("resolveReference: Exception resolving reference with GUID " + aReference.getGuid() + ": "
+					+ e.getMessage());
+			return null;
+		}
+	}
+
+	private static char toFindAsChar(JsonSearchQuery.FindAs aFindAs)
+	{
+		if (aFindAs == null)
+		{
+			return SearchFindAsEnum.RP_SEARCH_WILDCARD;
+		}
+
+		switch(aFindAs)
+		{
+			case exact:
+				return SearchFindAsEnum.RP_SEARCH_EXACT;
+			case regex:
+				return SearchFindAsEnum.RP_SEARCH_REGEX;
+			case emptyOnly:
+				return SearchFindAsEnum.RP_SEARCH_EMPTY_ONLY;
+			case wildcard:
+			default:
+				return SearchFindAsEnum.RP_SEARCH_WILDCARD;
+		}
+	}
+
+	private static String toUnresolvedKind(JsonSearchQuery.UnresolvedKind aKind)
+	{
+		if (aKind == null)
+		{
+			return IRPSearchQuery.UnresolvedKind.IGNORE_UNRESOLVED;
+		}
+
+		switch(aKind)
+		{
+			case showUnresolved:
+				return IRPSearchQuery.UnresolvedKind.SHOW_UNRESOLVED;
+			case onlyUnresolvedOrUnloaded:
+				return IRPSearchQuery.UnresolvedKind.ONLY_UNRESOLVED_OR_UNLOADED;
+			case ignoreUnresolved:
+			default:
+				return IRPSearchQuery.UnresolvedKind.IGNORE_UNRESOLVED;
+		}
+	}
+
+	private static String toQuantityOperator(JsonSearchQuery.FilterReference.QuantityOperator aOperator)
+	{
+		if (aOperator == null)
+		{
+			return IRPSearchQuery.References.QuantityOperator.EXACTLY;
+		}
+
+		switch(aOperator)
+		{
+			case lessThan:
+				return IRPSearchQuery.References.QuantityOperator.LESS_THAN;
+			case moreThan:
+				return IRPSearchQuery.References.QuantityOperator.MORE_THAN;
+			case exactly:
+			default:
+				return IRPSearchQuery.References.QuantityOperator.EXACTLY;
+		}
 	}
 
 }
