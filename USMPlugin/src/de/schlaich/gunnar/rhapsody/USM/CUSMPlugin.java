@@ -12,6 +12,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
+import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -57,6 +58,7 @@ import de.schlaich.gunnar.rhapsody.utilities.BuildTools;
 import de.schlaich.gunnar.rhapsody.utilities.MarkdownEditorPreview;
 import de.schlaich.gunnar.rhapsody.utilities.MarkdownViewer;
 import de.schlaich.gunnar.rhapsody.utilities.RhapsodyHelper;
+import de.schlaich.gunnar.rhapsody.utilities.RhapsodyLicenseDetector;
 import de.schlaich.gunnar.rhapsody.utilities.RhapsodyPreferences;
 import de.schlaich.gunnar.rhapsody.utilities.RhapsodyReverseEngineering;
 import de.schlaich.gunnar.rhapsody.utilities.RhapsodyRunner;
@@ -73,7 +75,6 @@ public class CUSMPlugin extends RPUserPlugin
 
 	private IRPApplication myRhapsody = null;
 	private IRPProfile myProfile = null;
-	
 
 	private SVNTools mySVNTools = null;
 
@@ -155,12 +156,12 @@ public class CUSMPlugin extends RPUserPlugin
 	public static final String GetOperationLocationCmd = "Get Operation Location";
 	public static final String RunTestsCmd = "Run Tests";
 	public static final String GenerateCodeCmd = "Generate Code";
-
+	public static final String CheckLicenseCmd = "Check License";
 
 	private final long myStartTimeNanos = System.nanoTime();
-	
+
 	private SelectionHistory mySelectionHistory = null;
-	
+
 	public CUSMPlugin()
 	{
 		// TODO Auto-generated constructor stub
@@ -189,13 +190,11 @@ public class CUSMPlugin extends RPUserPlugin
 				long lastModified = jarFile.lastModified();
 				Date date = new Date(lastModified);
 				return date.toString();
-			}
-			else
+			} else
 			{
 				return "JAR-File not found";
 			}
-		}
-		catch (UnsupportedEncodingException e)
+		} catch (UnsupportedEncodingException e)
 		{
 			e.printStackTrace();
 			return "Error while getting build date";
@@ -206,57 +205,48 @@ public class CUSMPlugin extends RPUserPlugin
 	public void RhpPluginInit(IRPApplication rpyApplication)
 	{
 
-		
-	
 		myRhapsody = rpyApplication;
 		trace("started");
 		trace("Build date: " + getBuildDate());
 
 		IRPProject activeProject = myRhapsody.activeProject();
-		
-		
 
 		if (activeProject == null)
 		{
 			trace("no active Project!");
 			return;
 		}
-		
-		RhapsodyPreferences.setUILightmode();
-		
-		mySelectionHistory = new SelectionHistory(this::trace, myRhapsody);
-		
-		//mySelectionHistory.connect(myRhapsody);
-		
-		activeProject.setNotifyPluginOnElementsChanged(1);
-		
-		
-		//ClassSimplifier simplifier = new ClassSimplifier(this::trace);
-		
-		//simplifier.connect(rpyApplication.getCodeGenSimplifiersRegistry());
 
-		//run autorun batch files
+		RhapsodyPreferences.setUILightmode();
+
+		mySelectionHistory = new SelectionHistory(this::trace, myRhapsody);
+
+		// mySelectionHistory.connect(myRhapsody);
+
+		activeProject.setNotifyPluginOnElementsChanged(1);
+
+		// ClassSimplifier simplifier = new ClassSimplifier(this::trace);
+
+		// simplifier.connect(rpyApplication.getCodeGenSimplifiersRegistry());
+
+		// run autorun batch files
 		runBatchFiles(activeProject);
-		
 
 	}
-	
+
 	private void runBatchFiles(IRPProject project)
-    {
+	{
 		List<IRPHyperLink> batchFiles = project.getNestedElementsByMetaClass("HyperLink", 1).toList();
-		
+
 		for (IRPHyperLink batchFile : batchFiles)
 		{
-			if(batchFile.getUserDefinedMetaClass().equals("BatchFile"))
+			if (batchFile.getUserDefinedMetaClass().equals("BatchFile"))
 			{
 				RhapsodyHelper.runBatch(batchFile, this::trace);
 			}
 		}
-				
+
 	}
-	
-	
-	
 
 	public void OnElementsChanged(String GUIDsList)
 	{
@@ -272,8 +262,7 @@ public class CUSMPlugin extends RPUserPlugin
 					if (currentElement == null)
 					{
 						myRhapsody.writeToOutputWindow("Log", "Deleted element with GUID: " + elementsGuids[i] + "\n");
-					}
-					else
+					} else
 					{
 						myRhapsody.writeToOutputWindow("Log", "Element: " + currentElement.getFullPathName() + " ("
 								+ elementsGuids[i] + ") was changed\n");
@@ -294,42 +283,41 @@ public class CUSMPlugin extends RPUserPlugin
 	{
 
 		IRPModelElement selected = myRhapsody.getSelectedElement();
-		
+
 		if (selected != null)
 		{
-			trace("Selected Menuitem: " + menuItem + " for " + selected.getName() + " of type " + selected.getMetaClass());
-		}
-		else
+			trace("Selected Menuitem: " + menuItem + " for " + selected.getName() + " of type "
+					+ selected.getMetaClass());
+		} else
 		{
 			trace("Selected Menuitem: " + menuItem + " no selected element");
 		}
-		
 
 		if (menuItem.contains(LocateActiveCmd))
 		{
 			RhapsodyHelper.locateActivePackage(myRhapsody, selected);
 			return;
-		}	
+		}
 
 		if (menuItem.contains(PlantUmlCmd))
 		{
 			PlantUMLStarter.startPlantUML(myRhapsody, selected, false, false);
 			return;
 		}
-		
+
 		if (menuItem.contains(MermaidCmd))
 		{
 			PlantUMLStarter.startPlantUML(myRhapsody, selected, false, true);
 			return;
 		}
-		
+
 		if (menuItem.contains(RoundtripCmd))
 		{
 			COperationalRoundtrip roundtrip = new COperationalRoundtrip(this::trace);
 			roundtrip.startRoundtrip(myRhapsody, selected, false);
 			return;
 		}
-		
+
 		if (menuItem.contains(GoogleTestRoundTripCmd))
 		{
 			CGoogleTestRoundTrip typeRoundTrip = CGoogleTestRoundTrip.getInstance(myRhapsody);
@@ -338,10 +326,9 @@ public class CUSMPlugin extends RPUserPlugin
 				trace("Type Roundtrip failed");
 			}
 			return;
-			
+
 		}
-		
-		
+
 		if (menuItem.contains(SearchElementCmd))
 		{
 			RhapsodyHelper.searchElement(myRhapsody, selected);
@@ -425,8 +412,6 @@ public class CUSMPlugin extends RPUserPlugin
 			}
 
 			trace("Analyze: " + result);
-			
-			
 
 			return;
 		}
@@ -498,8 +483,7 @@ public class CUSMPlugin extends RPUserPlugin
 //	            	trace(output.toString());
 //	            }
 
-			}
-			catch (IOException e)
+			} catch (IOException e)
 			{
 				// TODO Auto-generated catch block
 				e.printStackTrace();
@@ -619,13 +603,13 @@ public class CUSMPlugin extends RPUserPlugin
 
 			return;
 		}
-		
-		if (menuItem.contains(DiffCmd))
-        {
 
-            getSVNTools().diffTreeDialog(selected);
-            return;
-        }
+		if (menuItem.contains(DiffCmd))
+		{
+
+			getSVNTools().diffTreeDialog(selected);
+			return;
+		}
 
 		if (menuItem.contains(CompareOperationHeadCmd))
 		{
@@ -648,7 +632,7 @@ public class CUSMPlugin extends RPUserPlugin
 
 		if (menuItem.contains(DiffTrunkCmd))
 		{
-			//getSVNTools().diffMergeBase(selected, false);
+			// getSVNTools().diffMergeBase(selected, false);
 			return;
 		}
 
@@ -685,7 +669,7 @@ public class CUSMPlugin extends RPUserPlugin
 			getSVNTools().showTortoiseLog(selected);
 			return;
 		}
-		
+
 		if (menuItem.contains(StatisticCmd2))
 		{
 			SVNTools svn = getSVNTools();
@@ -699,7 +683,6 @@ public class CUSMPlugin extends RPUserPlugin
 			svn.showChangeStatistic(selected, 36, true, 0, 0);
 			return;
 		}
-			
 
 		if (menuItem.contains(LOCStatisticCmd))
 		{
@@ -727,8 +710,7 @@ public class CUSMPlugin extends RPUserPlugin
 			try
 			{
 				Runtime.getRuntime().exec("explorer.exe /select," + directory + "\\" + sbsFile);
-			}
-			catch (IOException e1)
+			} catch (IOException e1)
 			{
 				// TODO Auto-generated catch block
 				e1.printStackTrace();
@@ -774,8 +756,7 @@ public class CUSMPlugin extends RPUserPlugin
 			if (fileType.equals("html"))
 			{
 				contentFormat = IRPTableView.ContentFormat.HTML;
-			}
-			else if (fileType.equals("xml"))
+			} else if (fileType.equals("xml"))
 			{
 				contentFormat = IRPTableView.ContentFormat.XML;
 			}
@@ -790,8 +771,7 @@ public class CUSMPlugin extends RPUserPlugin
 				fileWriter.write(content);
 
 				fileWriter.close();
-			}
-			catch (IOException e)
+			} catch (IOException e)
 			{
 				trace(e.getMessage());
 			}
@@ -802,37 +782,32 @@ public class CUSMPlugin extends RPUserPlugin
 		}
 		if (menuItem.contains(AddLibraryCmd))
 		{
-			
-			
-			
+
 			if (selected instanceof IRPPackage == false)
 			{
 				trace("No Package selected");
 				return;
 			}
 
-			
-			
-			SwingUtilities.invokeLater(new Runnable() {
-	            public void run() {
-	                //Turn off metal's use of bold fonts
-	                
-	                try
+			SwingUtilities.invokeLater(new Runnable()
+			{
+				public void run()
+				{
+					// Turn off metal's use of bold fonts
+
+					try
 					{
 						addLibrary(selected);
-					}
-					catch (IOException e)
+					} catch (IOException e)
 					{
 						// TODO Auto-generated catch block
 						e.printStackTrace();
 					}
-	            }
-	        });
-			
-			return;
-			
+				}
+			});
 
-			
+			return;
+
 		}
 		if (menuItem.contains(AddIncludePathCmd))
 		{
@@ -842,16 +817,15 @@ public class CUSMPlugin extends RPUserPlugin
 				return;
 			}
 
-			SwingUtilities.invokeLater(new Runnable() 
+			SwingUtilities.invokeLater(new Runnable()
 			{
 
-				public void run() 
+				public void run()
 				{
-                        
-                    addInclude(selected, false);
+
+					addInclude(selected, false);
 				}
-			
-			
+
 			});
 			return;
 		}
@@ -877,7 +851,7 @@ public class CUSMPlugin extends RPUserPlugin
 
 			return;
 		}
-		
+
 		if (menuItem.contains(CopyToAppDataCmd))
 		{
 			trace("Copy to AppData");
@@ -886,15 +860,13 @@ public class CUSMPlugin extends RPUserPlugin
 				trace("No Data File selected");
 				return;
 			}
-			
+
 			IRPHyperLink link = (IRPHyperLink) selected;
-			
-	
+
 			USMConfiguration config = USMConfiguration.Instance(myRhapsody, this::trace);
-			
+
 			config.copyToAppData(link);
-			
-			
+
 			trace("End Copy to AppData");
 
 			return;
@@ -959,92 +931,94 @@ public class CUSMPlugin extends RPUserPlugin
 
 			return;
 		}
-		
+
 		if (menuItem.contains(GeminiDescribeCmd))
 		{
-			
+
 			GeminiAPIClient geminiAPIClient = new GeminiAPIClient(this::trace, myRhapsody);
-			
+
 			if (selected instanceof IRPOperation == true)
 			{
 				IRPOperation operation = (IRPOperation) selected;
 				geminiAPIClient.generateDescription(operation);
-				MarkdownEditorPreview.showDialogAsync(null, selected.getDescription(), text -> {
-					if (text != null) {
+				MarkdownEditorPreview.showDialogAsync(null, selected.getDescription(), text ->
+				{
+					if (text != null)
+					{
 						selected.setDescription(text);
 					}
 				});
-			}
-			else if (selected instanceof IRPClass == true)
+			} else if (selected instanceof IRPClass == true)
 			{
 				IRPClass c = (IRPClass) selected;
 				geminiAPIClient.generateDescription(c);
-				MarkdownEditorPreview.showDialogAsync(null, selected.getDescription(), text -> {
-					if (text != null) {
+				MarkdownEditorPreview.showDialogAsync(null, selected.getDescription(), text ->
+				{
+					if (text != null)
+					{
 						selected.setDescription(text);
 					}
 				});
-			}
-			else	
+			} else
 			{
 				trace("No Operation or Class selected");
-				
-		
+
 			}
 
 			return;
 		}
-		
+
 		if (menuItem.contains(UpdateDatabaseCmd))
 		{
 			SVNTools svnTools = getSVNTools();
-			
+
 			trace("Update SVN Database");
 			svnTools.updateDatabase();
-			
+
 		}
-		
+
 		if (menuItem.contains(MarkdownEditorCmd))
 		{
-			MarkdownEditorPreview.showDialogAsync(null, selected.getDescription(), text -> {
-				if (text != null) {
+			MarkdownEditorPreview.showDialogAsync(null, selected.getDescription(), text ->
+			{
+				if (text != null)
+				{
 					selected.setDescription(text);
 				}
 			});
 			return;
 		}
-		
-		
+
 		if (menuItem.contains(ReverseEngineeringCmd))
 		{
-			
-			if(selected instanceof IRPPackage == false)
-            {
-                trace("No Package selected");
-                return;
-            }
-			
+
+			if (selected instanceof IRPPackage == false)
+			{
+				trace("No Package selected");
+				return;
+			}
+
 			IRPPackage rpackage = (IRPPackage) selected;
-			
-			RhapsodyReverseEngineering reverseEngineering = RhapsodyReverseEngineering.getRhapsodyReverseEngineering(this::trace, myRhapsody);
-			
+
+			RhapsodyReverseEngineering reverseEngineering = RhapsodyReverseEngineering
+					.getRhapsodyReverseEngineering(this::trace, myRhapsody);
+
 			if (reverseEngineering == null)
 			{
 				trace("Reverse Engineering not available");
 				return;
 			}
-			
+
 			reverseEngineering.update(rpackage);
-			
+
 			trace("Reverse Engineering finished");
-			
-			
+
 			return;
 		}
-		
+
 		if (menuItem.contains(FormatCmd))
 		{
-			
+
 			if (selected instanceof IRPOperation)
 			{
 				IRPOperation operation = (IRPOperation) selected;
@@ -1057,22 +1031,20 @@ public class CUSMPlugin extends RPUserPlugin
 				StaticCodeAnalysis.formatClassifier(classifier, this::trace);
 				return;
 			}
-			
 
 			trace("No Classifier or Operation selected for formatting ( " + selected.getMetaClass() + ")");
-			
+
 			return;
 		}
-		
+
 		if (menuItem.contains(ParseElementCmd))
 		{
 			if (selected instanceof IRPModelElement)
 			{
 				IRPModelElement modelElement = (IRPModelElement) selected;
-				
-			
+
 				WriterTemplateParser parser = new WriterTemplateParser(this::trace);
-				
+
 				String parsedText = parser.parse(selected, false);
 				trace("Parsed Text: " + parsedText);
 				return;
@@ -1081,50 +1053,46 @@ public class CUSMPlugin extends RPUserPlugin
 			trace("No Model Element selected for parsing ( " + selected.getMetaClass() + ")");
 			return;
 		}
-		
+
 		if (menuItem.contains(MCPStartCmd))
 		{
-			
+
 			McpStarter mcpStarter = McpStarter.getInstance();
-			
-			
+
 			try
 			{
 				mcpStarter.start(myRhapsody, this::trace);
-			}
-			catch (Exception e)
+			} catch (Exception e)
 			{
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
-			
+
 			return;
 		}
-		
+
 		if (menuItem.contains(MCPStopCmd))
 		{
 			McpStarter mcpStarter = McpStarter.getInstance();
 			mcpStarter.stop();
-			
+
 			return;
 		}
-		
+
 		if (menuItem.contains(JsonExportCmd))
-        {
-            if (selected instanceof IRPModelElement)
-            {
-                IRPModelElement modelElement = (IRPModelElement) selected;
-                
-                JsonModelTester tester = JsonModelTester.Instance(myRhapsody, this::trace);
-                
-                
-                tester.getJson(modelElement);
-                
-                
-            }
-            return;
-        }
-		
+		{
+			if (selected instanceof IRPModelElement)
+			{
+				IRPModelElement modelElement = (IRPModelElement) selected;
+
+				JsonModelTester tester = JsonModelTester.Instance(myRhapsody, this::trace);
+
+				tester.getJson(modelElement);
+
+			}
+			return;
+		}
+
 		if (menuItem.contains(JsonCopyCmd))
 		{
 			if (selected instanceof IRPModelElement)
@@ -1134,78 +1102,69 @@ public class CUSMPlugin extends RPUserPlugin
 				JsonModelTester tester = JsonModelTester.Instance(myRhapsody, this::trace);
 
 				String jsonModel = tester.getJson(modelElement);
-				
+
 				StringSelection stringSelection = new StringSelection(jsonModel);
-				
+
 				Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
 				clipboard.setContents(stringSelection, null);
 
 			}
 			return;
 		}
-		
-		if(menuItem.contains(JsonPasteCmd))
+
+		if (menuItem.contains(JsonPasteCmd))
 		{
 			if (selected instanceof IRPModelElement)
 			{
 				IRPModelElement modelElement = (IRPModelElement) selected;
 
 				JsonModelTester tester = JsonModelTester.Instance(myRhapsody, this::trace);
-				
-				
 
-				//String jsonModel = tester.getJson(modelElement);
-				
-				//StringSelection stringSelection = new StringSelection(jsonModel);
-				
+				// String jsonModel = tester.getJson(modelElement);
+
+				// StringSelection stringSelection = new StringSelection(jsonModel);
+
 				Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-				//StringSelection stringSelection =  
-						
-						
+				// StringSelection stringSelection =
+
 				Transferable contents = clipboard.getContents(null);
-				
-				if(contents == null)
+
+				if (contents == null)
 				{
 					trace("No contents in clipboard");
 					return;
 				}
-				
-				if(contents.isDataFlavorSupported(DataFlavor.stringFlavor) == false)
-                {
-                    trace("No string in clipboard");
-                }
-				
+
+				if (contents.isDataFlavorSupported(DataFlavor.stringFlavor) == false)
+				{
+					trace("No string in clipboard");
+				}
+
 				String jsonModel;
 				try
 				{
 					IRPProject project = selected.getProject();
-					
+
 					jsonModel = (String) contents.getTransferData(DataFlavor.stringFlavor);
 					tester.getRhapsodyModelElementFromJson(jsonModel, selected, project);
 					trace("----Model updated from JSON-----");
-				}
-				catch (UnsupportedFlavorException e)
+				} catch (UnsupportedFlavorException e)
 				{
 					// TODO Auto-generated catch block
 					trace("No string in clipboard");
 					trace(e.getMessage());
-				}
-				catch (IOException e)
+				} catch (IOException e)
 				{
 					// TODO Auto-generated catch block
 					trace("Error reading clipboard");
 					trace(e.getMessage());
 				}
-				
-				
-				
-				
 
 			}
 			return;
-			
+
 		}
-		
+
 		if (menuItem.contains(JsonSchemaCmd))
 		{
 			if (selected instanceof IRPModelElement)
@@ -1216,14 +1175,14 @@ public class CUSMPlugin extends RPUserPlugin
 
 				String schema = tester.getJsonSchema(modelElement);
 				StringSelection stringSelection = new StringSelection(schema);
-				
+
 				Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
 				clipboard.setContents(stringSelection, null);
 
 			}
 			return;
 		}
-		
+
 		if (menuItem.contains(RunBatchCmd))
 		{
 			trace("Run Batch");
@@ -1232,7 +1191,7 @@ public class CUSMPlugin extends RPUserPlugin
 
 			return;
 		}
-		
+
 		if (menuItem.contains(RunAllBatchesCmd))
 		{
 			IRPProject activeProject = myRhapsody.activeProject();
@@ -1246,7 +1205,7 @@ public class CUSMPlugin extends RPUserPlugin
 
 			return;
 		}
-		
+
 		if (menuItem.contains(ListMetaClassesCmd))
 		{
 			JsonModelTester tester = JsonModelTester.Instance(myRhapsody, this::trace);
@@ -1255,31 +1214,31 @@ public class CUSMPlugin extends RPUserPlugin
 			trace("JSON Schema: " + schema);
 			return;
 		}
-		
+
 		if (menuItem.contains(NextCmd))
 		{
 			mySelectionHistory.next();
 			return;
 		}
-		
+
 		if (menuItem.contains(BackCmd))
 		{
 			mySelectionHistory.back();
 			return;
 		}
-		
+
 		if (menuItem.contains(NextChangedCmd))
 		{
 			mySelectionHistory.nextChanged();
 			return;
 		}
-		
+
 		if (menuItem.contains(BackChangedCmd))
 		{
 			mySelectionHistory.backChanged();
 			return;
 		}
-		
+
 		if (menuItem.contains(ShowGUIDCmd))
 		{
 			if (selected == null)
@@ -1290,7 +1249,7 @@ public class CUSMPlugin extends RPUserPlugin
 			trace("GUID of " + selected.getFullPathName() + ": \"" + selected.getGUID() + "\"");
 			return;
 		}
-		
+
 		if (menuItem.contains(ShowChangeHistoryCmd))
 		{
 			if (selected == null)
@@ -1301,11 +1260,10 @@ public class CUSMPlugin extends RPUserPlugin
 			mySelectionHistory.showChangeHistory();
 			return;
 		}
-		
-		
+
 		if (menuItem.contains(ShowMarkdownCmd))
 		{
-			
+
 			if (selected instanceof IRPHyperLink == false)
 			{
 				trace("No markdown File");
@@ -1329,121 +1287,142 @@ public class CUSMPlugin extends RPUserPlugin
 				trace("File " + markdownFile.getPath() + " does not exist");
 				return;
 			}
-			
+
 			String markdownContent;
-			
+
 			try
 			{
 				markdownContent = new String(Files.readAllBytes(markdownFile.toPath()));
-			}
-			catch (IOException e)
+			} catch (IOException e)
 			{
 				trace("Error reading markdown file: " + e.getMessage());
 				return;
 			}
-			
+
 			MarkdownViewer.ShowDialog(null, markdownContent);
-			
-			//MarkdownEditorPreview.showDialog(null, markdownContent);
+
+			// MarkdownEditorPreview.showDialog(null, markdownContent);
 			return;
 		}
-		if(menuItem.contains(ActivateHistoryCmd))
+		if (menuItem.contains(ActivateHistoryCmd))
 		{
 			mySelectionHistory.connect(myRhapsody);
 			return;
 		}
-		if(menuItem.contains(DeactivateHistoryCmd))
+		if (menuItem.contains(DeactivateHistoryCmd))
 		{
 			mySelectionHistory.disconnect();
 			return;
 		}
-		
-		if(menuItem.contains(GetOperationLocationCmd))
+
+		if (menuItem.contains(GetOperationLocationCmd))
 		{
 			if (selected instanceof IRPOperation == false)
 			{
 				trace("No Operation selected");
 				return;
 			}
-			
+
 			IRPOperation operation = (IRPOperation) selected;
-			
+
 			ASTHelper.SourceLocation location = ASTHelper.getOperationSourceLocation(operation, myRhapsody);
-			
+
 			if (location == null)
 			{
 				trace("Could not find source location for operation: " + operation.getName());
 				return;
 			}
-			
+
 			trace("Operation: " + operation.getName());
 			trace("File Path: " + location.getFilePath());
 			trace("Line Number: " + location.getLineNumber());
 			trace("Full Location: " + location.toString());
-			
+
 			return;
 		}
-		
-		if(menuItem.contains(RunTestsCmd))
+
+		if (menuItem.contains(RunTestsCmd))
 		{
 			trace("Running Plugin Tests...");
-			
+
 			PluginCommandTests tests = new PluginCommandTests();
-			
+
 			// Redirect test output to Rhapsody trace
 			tests.runAll();
-			
+
 			trace(tests.getSummary());
-			
+
 			if (tests.allPassed())
 			{
 				trace("All tests passed!");
-			}
-			else
+			} else
 			{
 				trace("Some tests failed!");
 			}
-			
+
 			return;
 		}
-		
-		if(menuItem.contains(EditXMLCmd))
+
+		if (menuItem.contains(EditXMLCmd))
 		{
-			if(selected instanceof IRPHyperLink == false)
+			if (selected instanceof IRPHyperLink == false)
 			{
-				trace(selected.getName()+": No XML File");
+				trace(selected.getName() + ": No XML File");
 				return;
-			}	
-			
+			}
+
 			IRPHyperLink link = (IRPHyperLink) selected;
 			XmlEditor.openHyperLink(link, myRhapsody);
 			return;
 		}
-		
-		if(menuItem.contains(GenerateCodeCmd))
+
+		if (menuItem.contains(GenerateCodeCmd))
 		{
 			IRPUnit unit = selected.getSaveUnit();
-			
-			if(unit == null)
+
+			if (unit == null)
 			{
 				trace("No SaveUnit for selected element");
 				return;
 			}
-			
-			File currentDir  = new File(unit.getCurrentDirectory());
-			
+
+			File currentDir = new File(unit.getCurrentDirectory());
+
 			File path = new File(currentDir, unit.getFilename());
-			
+
 			File tempdir = new File(System.getProperty("java.io.tmpdir"));
-			
+
 			RhapsodyRunner runner = new RhapsodyRunner(this::trace);
-			
+
 			runner.createProjectWithSBS(path.toString(), tempdir.toString(), selected.getGUID());
 
 			return;
 		}
-		
-		
+
+		if (menuItem.contains(CheckLicenseCmd))
+		{
+			try
+			{
+				if (RhapsodyLicenseDetector.hasFloatingLicense() == true)
+				{
+					trace("Rhapsody is using a Floating License, if you are not remote working, please check your license settings.");
+				} else
+				{
+					trace("Rhapsody is using a Local License");
+				}
+			} catch (UnknownHostException e)
+			{
+				
+				trace("Error checking license: unknown license server host");
+			} catch (Exception e)
+			{
+
+				e.printStackTrace();
+			}
+
+			return;
+
+		}
 
 		trace("menue item unknown");
 
@@ -1452,16 +1431,15 @@ public class CUSMPlugin extends RPUserPlugin
 	@SuppressWarnings("unchecked")
 	private void addInclude(IRPModelElement selected, boolean addToComponent)
 	{
-		
+
 		trace(" Add Include Path to " + selected.getName() + " of type " + selected.getMetaClass());
-		
+
 		Path usmRoot = null;
 		try
 		{
 			usmRoot = RhapsodyHelper.getUSMPath(selected.getProject());
 
-		}
-		catch (Exception e)
+		} catch (Exception e)
 		{
 			trace(e.getMessage());
 			return;
@@ -1473,7 +1451,7 @@ public class CUSMPlugin extends RPUserPlugin
 		fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
 
 		fileChooser.setAcceptAllFileFilterUsed(false);
-		
+
 		int userSelection = fileChooser.showOpenDialog(null);
 
 		if (userSelection != JFileChooser.APPROVE_OPTION)
@@ -1508,72 +1486,69 @@ public class CUSMPlugin extends RPUserPlugin
 
 		for (String s : libArray)
 		{
-			
+
 			if (s.trim().equals(libString))
 			{
 				trace("Include path already added");
 				return;
 			}
 		}
-		
-		if(libArray.length == 1 && libArray[0].length() == 0)
+
+		if (libArray.length == 1 && libArray[0].length() == 0)
 		{
 			libPropertyValue = libString;
-		}
-		else
+		} else
 		{
-			libPropertyValue += delimiter+'\n'+ libString;
+			libPropertyValue += delimiter + '\n' + libString;
 		}
 		trace("set Include Path: " + libPropertyValue);
 
 		selected.setPropertyValue(IncludeProperty, libPropertyValue);
-		
+
 		if (addToComponent == false)
 		{
 			return;
 		}
-		
+
 		// change in Component configuration as well
-		
+
 		IRPProject project = selected.getProject();
-		
+
 		List<IRPComponent> components = project.getNestedElementsByMetaClass("Component", 1).toList();
-		
+
 		for (IRPComponent component : components)
 		{
 			List<IRPModelElement> scopeElements = component.getScopeElementsByCategory("Package").toList();
-			
-			
-			//trace("Check Component " + component.getName() + " with " + scopeElements.size() + " scope elements");
-			
-			for(IRPModelElement elem : scopeElements)
-            {
-                if(elem instanceof IRPPackage == false)
+
+			// trace("Check Component " + component.getName() + " with " +
+			// scopeElements.size() + " scope elements");
+
+			for (IRPModelElement elem : scopeElements)
+			{
+				if (elem instanceof IRPPackage == false)
 				{
 					continue;
 				}
 				trace(elem.getName() + " of type " + elem.getMetaClass());
-				if(elem.equals(selected))
-                {
-			
-					//trace("Update Include path in Component " + component.getName());
-                	IRPConfiguration config = component.findConfiguration("DefaultConfig");
-					if(config != null)
-	                {
+				if (elem.equals(selected))
+				{
+
+					// trace("Update Include path in Component " + component.getName());
+					IRPConfiguration config = component.findConfiguration("DefaultConfig");
+					if (config != null)
+					{
 						config.setIncludePath(libPropertyValue);
-	                }
-					else
+					} else
 					{
 						trace("No DefaultConfig for Component " + component.getName());
 					}
-	
-					break;
-	            }
 
-            }
+					break;
+				}
+
+			}
 		}
 	}
-	
 
 	private JFileChooser createDetailFileChooser(File directory)
 	{
@@ -1600,20 +1575,21 @@ public class CUSMPlugin extends RPUserPlugin
 
 	private void trace(String aMsg)
 	{
-		///get time since start
+		/// get time since start
 		long currentTimeNanos = System.nanoTime();
 		long elapsedTimeNanos = currentTimeNanos - myStartTimeNanos;
 		long elapsedTimeMilliSeconds = elapsedTimeNanos / 1_000_000;
 		double elapsedTimeSeconds = elapsedTimeMilliSeconds / 1000.0;
-		
-		myRhapsody.writeToOutputWindow("Log","["+elapsedTimeSeconds+"] USMPlugin: " + aMsg + "\n");
-		System.out.println("["+elapsedTimeSeconds+"] USMPlugin: "+aMsg);
+
+		myRhapsody.writeToOutputWindow("Log", "[" + elapsedTimeSeconds + "] USMPlugin: " + aMsg + "\n");
+		System.out.println("[" + elapsedTimeSeconds + "] USMPlugin: " + aMsg);
 	}
+
 	@Override
 	public void OnTrigger(String trigger)
 	{
 		// TODO Auto-generated method stub
-		
+
 		trace("Ontrigger: " + trigger);
 
 	}
@@ -1631,23 +1607,19 @@ public class CUSMPlugin extends RPUserPlugin
 		// TODO Auto-generated method stub
 
 	}
-	
-	
+
 	private void addLibrary(IRPModelElement selected) throws IOException
 	{
 
 		Path usmRoot;
-		
+
 		usmRoot = RhapsodyHelper.getUSMPath(selected.getProject());
-		
-		
-		JFileChooser fileChooser = new JFileChooser(
-				usmRoot.resolve("Development").resolve("ExternalSource").toFile());
+
+		JFileChooser fileChooser = new JFileChooser(usmRoot.resolve("Development").resolve("ExternalSource").toFile());
 
 		// fileChooser.setFileSelectionMode(JFileChooser.);
 		fileChooser.setDialogTitle("Select Library Folder");
 		fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-		
 
 		fileChooser.setAcceptAllFileFilterUsed(false);
 
@@ -1754,8 +1726,6 @@ class FileTypeFilter extends javax.swing.filechooser.FileFilter
 class CodeGenerationListener extends RPCodeGeneratorListener
 {
 
-
-
 	@Override
 	public String getId()
 	{
@@ -1767,6 +1737,6 @@ class CodeGenerationListener extends RPCodeGeneratorListener
 	public void onCodeGenerationCompleted()
 	{
 		// TODO Auto-generated method stub
-		
+
 	}
 }

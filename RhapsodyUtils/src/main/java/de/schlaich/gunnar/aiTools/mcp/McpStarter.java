@@ -19,10 +19,9 @@ import de.schlaich.gunnar.aiTools.mcp.tools.SetDescriptionTool;
 import de.schlaich.gunnar.aiTools.mcp.tools.SetOperationBodyTool;
 import de.schlaich.gunnar.aiTools.mcp.tools.SetPropertyValueTool;
 import de.schlaich.gunnar.aiTools.mcp.tools.ImportTool;
-import de.schlaich.gunnar.aiTools.mcp.tools.LazySearchTool;
 import de.schlaich.gunnar.aiTools.mcp.tools.ReferencesTool;
 import de.schlaich.gunnar.aiTools.mcp.tools.SchemaTool;
-import de.schlaich.gunnar.aiTools.mcp.tools.SearchTool;
+import de.schlaich.gunnar.aiTools.mcp.tools.SearchQueryTool;
 
 public class McpStarter
 {
@@ -74,12 +73,11 @@ public class McpStarter
 		registry.register(new SetActiveComponentTool(client, aTraceAction));
 		registry.register(new SetDescriptionTool(client, aTraceAction));
 		registry.register(new SetOperationBodyTool(client, aTraceAction));
-		registry.register(new LazySearchTool(client, aTraceAction));
-		registry.register(new SearchTool(client, aTraceAction));
 		registry.register(new AvailableMetaClassesTool(client, aTraceAction));
 		registry.register(new ReferencesTool(client, aTraceAction));
 		registry.register(new SchemaTool(client, aTraceAction));
 		registry.register(new ImportTool(client, aTraceAction));
+		registry.register(new SearchQueryTool(client, aTraceAction));
 
 		// HTTP-Bridge starten
 		http = new HttpJsonRpcBridge(registry, myTraceAction);

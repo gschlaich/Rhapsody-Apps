@@ -112,7 +112,7 @@ public class ApplicationStarter
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.RunAllBatchesCmd);
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.ListMetaClassesCmd);
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.JsonPasteCmd);
-		myUSMPlugin.OnMenuItemSelect(CUSMPlugin.JsonCopyCmd);
+		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.JsonCopyCmd);
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.NextCmd);
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.BackChangedCmd);
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.MarkdownEditorCmd);
@@ -125,6 +125,7 @@ public class ApplicationStarter
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.RunTestsCmd);
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.EditXMLCmd);
 		// myUSMPlugin.OnMenuItemSelect(CUSMPlugin.GenerateCodeCmd);
+		myUSMPlugin.OnMenuItemSelect(CUSMPlugin.CheckLicenseCmd);
 
 	}
 
